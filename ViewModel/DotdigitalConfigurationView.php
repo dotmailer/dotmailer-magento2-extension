@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dotdigitalgroup\Email\ViewModel;
 
+use Dotdigitalgroup\Email\Model\Tracking\TrackingCurrencyResolver;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\Element\Template\Context;
 use Magento\Framework\View\Helper\SecureHtmlRenderer;
@@ -28,18 +29,26 @@ class DotdigitalConfigurationView implements ArgumentInterface
     private $storeManager;
 
     /**
+     * @var TrackingCurrencyResolver
+     */
+    private $currencyResolver;
+
+    /**
      * @param Context $context
      * @param SecureHtmlRenderer $secureRenderer
      * @param StoreManagerInterface $storeManager
+     * @param TrackingCurrencyResolver $currencyResolver
      */
     public function __construct(
         Context $context,
         SecureHtmlRenderer $secureRenderer,
         StoreManagerInterface $storeManager,
+        TrackingCurrencyResolver $currencyResolver,
     ) {
         $this->context = $context;
         $this->secureRenderer = $secureRenderer;
         $this->storeManager = $storeManager;
+        $this->currencyResolver = $currencyResolver;
     }
 
     /**
@@ -52,7 +61,7 @@ class DotdigitalConfigurationView implements ArgumentInterface
         /** @var Store $store */
         $store = $this->storeManager->getStore();
         $configData = [
-            'currencyCode' => $store->getDefaultCurrencyCode(),
+            'currencyCode' => $this->currencyResolver->getCurrencyCode(),
             'locale' =>$store->getConfig('general/locale/code'),
             'storeCode' => $store->getCode(),
         ];

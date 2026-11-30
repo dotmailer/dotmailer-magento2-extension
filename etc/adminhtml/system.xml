@@ -1438,6 +1438,11 @@
                     <comment><![CDATA[Learn more about <a href="https://support.dotdigital.com/en/articles/8198919-site-and-roi-tracking" target="_blank">ROI tracking</a>.]]>
                     </comment>
                 </field>
+                <field id="use_display_currency" translate="label" sortOrder="12" type="select" showInStore="0" showInWebsite="1" showInDefault="1" canRestore="1">
+                    <label>Use Display Currency in Tag</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Yes: the Dotdigital Tag reports the currency and prices the shopper sees. No: the Tag reports the store base currency and prices.]]></comment>
+                </field>
                 <field id="product_list_capture_enabled" translate="label" sortOrder="15" type="select" showInStore="0" showInWebsite="0" showInDefault="0">
                     <label>Product List Capture</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>

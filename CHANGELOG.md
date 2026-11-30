@@ -1,6 +1,7 @@
 # 4.39.0
 
 ### What's new
+- The Dotdigital Tag now reports the shopper's display currency, and prices converted to it, in the configuration object, `productBrowse` and `productList` calls. To revert to the store base currency, set **Use Display Currency in Tag** to No in Stores > Configuration > Dotdigital > Tracking (`connector_configuration/tracking/use_display_currency`). The setting is included in integration insights. If no exchange rate exists for the display currency, the Tag falls back to the base currency and prices.
 - `ddg.productBrowse` now includes a `variantId` (the child product's entity ID) when a visitor has selected a variant on a configurable product page, and fires again when the selected variant changes. `variantId` is omitted for simple products and for configurable products with no complete selection. Hyvä support requires `dotdigital/magento2-hyva-dotdigitalgroup-email` 1.7.0.
 
 # 4.38.1
