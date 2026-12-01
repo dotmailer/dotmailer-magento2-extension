@@ -1,3 +1,8 @@
+# 4.38.2
+
+### Bug fixes
+- We fixed a bug with `number_format()` incorrectly casting line item quantities greater than 1000.
+
 # 4.38.1
 
 ### Bug fixes
