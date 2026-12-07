@@ -3,26 +3,25 @@
 namespace Dotdigitalgroup\Email\Test\Integration\Model\Sync\Review;
 
 use Dotdigitalgroup\Email\Helper\Config;
-use Magento\Framework\Serialize\SerializerInterface;
 use Dotdigitalgroup\Email\Model\Importer;
 use Dotdigitalgroup\Email\Model\Sync\Review;
 use Dotdigitalgroup\Email\Test\Integration\MocksApiResponses;
-use Magento\Catalog\Model\Product;
-use Magento\Customer\Model\Customer;
-use Magento\Framework\App\Filesystem\DirectoryList;
-use Magento\Framework\Filesystem;
+use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Customer\Api\CustomerRepositoryInterface;
+use Magento\Framework\Serialize\SerializerInterface;
+use Magento\Review\Model\Review as MagentoReview;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Workaround\Override\Fixture\Resolver;
 
+/**
+ * @magentoDataFixtureBeforeTransaction Magento/Store/_files/second_website_with_store_group_and_store.php
+ */
 class ReviewTest extends \PHPUnit\Framework\TestCase
 {
     use MocksApiResponses;
 
     private const BASE_WEBSITE_CODE = 'base';
     private const SECOND_WEBSITE_CODE = 'test';
-
-    private const BASE_WEBSITE_ID = 1;
-    private const SECOND_WEBSITE_ID = 2;
 
     /**
      * @var Review
@@ -35,85 +34,27 @@ class ReviewTest extends \PHPUnit\Framework\TestCase
     private $objectManager;
 
     /**
-     * @var Importer
-     */
-    private $importerCollection;
-
-    /**
-     * @var Review
-     */
-    private $emailReviewCollection;
-
-    /**
-     * @var \Magento\Review\Model\Review
-     */
-    private $mageReviewCollection;
-
-    /**
      * @var SerializerInterface
      */
     private $serializer;
 
     /**
-     * @var \Magento\Customer\Model\CustomerFactory
+     * @var CustomerRepositoryInterface
      */
-    private $customerFactory;
+    private $customerRepository;
 
     /**
      * @var StoreManagerInterface
      */
     private $storeManager;
 
-    /**
-     * @var \Magento\Review\Model\Review
-     */
-    private $mageReview;
-
-    /**
-     * @var Customer
-     */
-    private $reviewCustomer;
-
-    /**
-     * @var \Magento\Store\Api\Data\StoreInterface
-     */
-    private $reviewStore;
-
-    /**
-     * @var \Magento\Store\Api\Data\WebsiteInterface
-     */
-    private $reviewWebsite;
-
-    /**
-     * @var Product
-     */
-    private $reviewProduct;
-
     public function setUp() :void
     {
-        $this->markTestSkipped("Test skipped in 2.4.0");
         $this->objectManager = \Magento\TestFramework\Helper\Bootstrap::getObjectManager();
 
-        $this->importerCollection = $this->objectManager->create(
-            \Dotdigitalgroup\Email\Model\ResourceModel\Importer\Collection::class
-        );
-
-        $this->emailReviewCollection = $this->objectManager->create(
-            \Dotdigitalgroup\Email\Model\ResourceModel\Review\Collection::class
-        );
-
-        $this->mageReviewCollection = $this->objectManager->create(
-            \Magento\Review\Model\ResourceModel\Review\Collection::class
-        );
-
-        $this->serializer = $this->objectManager->create(
-            SerializerInterface::class
-        );
-
-        $this->customerFactory = $this->objectManager->get('\Magento\Customer\Model\CustomerFactory')->create();
-
+        $this->serializer = $this->objectManager->get(SerializerInterface::class);
+        $this->customerRepository = $this->objectManager->get(CustomerRepositoryInterface::class);
         $this->storeManager = $this->objectManager->create(StoreManagerInterface::class);
-
         $this->reviewSync = $this->objectManager->create(Review::class);
     }
 
@@ -128,29 +69,95 @@ class ReviewTest extends \PHPUnit\Framework\TestCase
         $this->reviewSync->sync();
     }
 
-    private function validateImportedData($importedData, $importedDataJson)
+    private function getMagentoReview(string $title): MagentoReview
     {
-        $this->assertEquals($importedData->getImportType(), \Dotdigitalgroup\Email\Model\Importer::IMPORT_TYPE_REVIEWS);
-        $this->assertEquals($importedData->getImportMode(), \Dotdigitalgroup\Email\Model\Importer::MODE_BULK);
-        $this->assertEquals($importedData->getImportStatus(), Importer::NOT_IMPORTED);
+        $review = $this->objectManager->create(
+            \Magento\Review\Model\ResourceModel\Review\Collection::class
+        )->addFieldToFilter('title', $title)->getFirstItem();
 
-        $this->assertEquals($importedDataJson['customerId'], $this->mageReview->getCustomerId());
-        $this->assertEquals($importedDataJson['email'], $this->reviewCustomer->getEmail());
-        $this->assertEquals($importedDataJson['productName'], $this->reviewProduct->getName());
-        $this->assertEquals($importedDataJson['productSku'], $this->reviewProduct->getSku());
-        $this->assertEquals($importedDataJson['websiteName'], $this->reviewWebsite->getName());
-        $this->assertEquals($importedDataJson['storeName'], $this->reviewStore->getName());
+        $this->assertNotEmpty($review->getId(), sprintf('Fixture review "%s" was not created.', $title));
+
+        return $review;
+    }
+
+    private function getEmailReview(MagentoReview $mageReview)
+    {
+        $emailReview = $this->objectManager->create(
+            \Dotdigitalgroup\Email\Model\ResourceModel\Review\Collection::class
+        )->addFieldToFilter('review_id', $mageReview->getReviewId())->getFirstItem();
+
+        $this->assertNotEmpty(
+            $emailReview->getId(),
+            sprintf('Connector review was not created for Magento review %s.', $mageReview->getReviewId())
+        );
+
+        return $emailReview;
+    }
+
+    private function getImportedReviewData(MagentoReview $mageReview, int $websiteId): array
+    {
+        $importerCollection = $this->objectManager->create(
+            \Dotdigitalgroup\Email\Model\ResourceModel\Importer\Collection::class
+        )->addFieldToFilter('website_id', $websiteId)
+            ->addFieldToFilter('import_type', Importer::IMPORT_TYPE_REVIEWS);
+
+        foreach ($importerCollection as $importer) {
+            if (!$importer->getImportData()) {
+                continue;
+            }
+
+            $importedData = $this->serializer->unserialize($importer->getImportData());
+            $reviewData = $importedData[$mageReview->getReviewId()] ?? null;
+            if (is_array($reviewData)) {
+                return [
+                    'importer' => $importer,
+                    'review' => $reviewData,
+                ];
+            }
+        }
+
+        $this->fail(sprintf(
+            'No review import was queued for Magento review %s on website %s.',
+            $mageReview->getReviewId(),
+            $websiteId
+        ));
+    }
+
+    private function assertReviewWasSyncedForWebsite(string $reviewTitle, string $websiteCode): void
+    {
+        $mageReview = $this->getMagentoReview($reviewTitle);
+        $website = $this->storeManager->getWebsite($websiteCode);
+        $import = $this->getImportedReviewData($mageReview, (int)$website->getId());
+        $importer = $import['importer'];
+        $importedData = $import['review'];
+        $emailReview = $this->getEmailReview($mageReview);
+        $store = $this->storeManager->getStore((int)$emailReview->getStoreId());
+        $customer = $this->customerRepository->getById((int)$mageReview->getCustomerId());
+        $product = $this->objectManager->get(ProductRepositoryInterface::class)->getById(
+            (int)$mageReview->getEntityPkValue(),
+            false,
+            (int)$store->getId()
+        );
+
+        $this->assertEquals(Importer::IMPORT_TYPE_REVIEWS, $importer->getImportType());
+        $this->assertEquals(Importer::MODE_BULK, $importer->getImportMode());
+        $this->assertEquals(Importer::NOT_IMPORTED, $importer->getImportStatus());
+        $this->assertEquals($mageReview->getReviewId(), $importedData['id']);
+        $this->assertEquals($mageReview->getCustomerId(), $importedData['customerId']);
+        $this->assertEquals($customer->getEmail(), $importedData['email']);
+        $this->assertEquals($product->getName(), $importedData['productName']);
+        $this->assertEquals($product->getSku(), $importedData['productSku']);
+        $this->assertEquals($website->getName(), $importedData['websiteName']);
+        $this->assertEquals($store->getName(), $importedData['storeName']);
     }
 
     /**
      * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     * @magentoDataFixture loadFixture
      */
     public function testThatInTwoWebsiteInstanceWeAreSyncingTheCorrectDataForBaseWebsite()
     {
-        /**
-         * $websiteCode = $key
-         * $reviewSyncEnabled = $value
-         */
         $configurations = [
             self::BASE_WEBSITE_CODE => 1,
             self::SECOND_WEBSITE_CODE => 1
@@ -158,33 +165,7 @@ class ReviewTest extends \PHPUnit\Framework\TestCase
 
         $this->runSyncs($configurations);
 
-        $importedData = $this->importerCollection
-            ->addFieldToFilter('website_id', self::BASE_WEBSITE_ID)
-            ->getFirstItem();
-
-        $importedDataJson = $importedData->getImportData();
-        $importedDataJson = $this->serializer->unserialize($importedDataJson);
-        $importedDataJson = reset($importedDataJson);
-
-        $emailReview = $this->emailReviewCollection
-            ->addFieldToFilter('id', (string)$importedDataJson['id'])
-            ->getFirstItem();
-
-        $this->mageReview = $this->mageReviewCollection
-            ->addFieldToFilter('detail_id', $emailReview->getId())
-            ->getFirstItem();
-
-        $this->reviewCustomer = $this->customerFactory->load($this->mageReview->getCustomerId());
-
-        $productCollection = $this->mageReview->getProductCollection();
-        $this->reviewProduct = $productCollection
-            ->addFieldToFilter('entity_id', '1')
-            ->getFirstItem();
-
-        $this->reviewStore = $this->storeManager->getStore($this->reviewProduct->getStoreId());
-        $this->reviewWebsite = $this->storeManager->getWebsite($this->reviewStore->getWebsiteId());
-
-        $this->validateImportedData($importedData, $importedDataJson);
+        $this->assertReviewWasSyncedForWebsite('Review Summary', self::BASE_WEBSITE_CODE);
     }
 
     public static function loadFixture()
@@ -200,13 +181,10 @@ class ReviewTest extends \PHPUnit\Framework\TestCase
     /**
      * @magentoAppIsolation enabled
      * @magentoDbIsolation enabled
+     * @magentoDataFixture loadFixture
      */
     public function testThatInTwoWebsiteInstanceWeAreSyncingTheCorrectDataForSecondWebsite()
     {
-        /**
-         * $websiteCode = $key
-         * $reviewSyncEnabled = $value
-         */
         $configurations = [
             self::BASE_WEBSITE_CODE => 1,
             self::SECOND_WEBSITE_CODE => 1
@@ -214,45 +192,21 @@ class ReviewTest extends \PHPUnit\Framework\TestCase
 
         $this->runSyncs($configurations);
 
-        $importedData = $this->importerCollection
-            ->addFieldToFilter('website_id', 3)
-            ->getFirstItem();
-
-        $importedDataJson = $importedData->getImportData();
-        $importedDataJson = $this->serializer->unserialize($importedDataJson);
-        $importedDataJson = reset($importedDataJson);
-
-        $emailReview = $this->emailReviewCollection
-            ->addFieldToFilter('id', (string)$importedDataJson['id'])
-            ->getFirstItem();
-
-        $this->mageReview = $this->mageReviewCollection
-            ->addFieldToFilter('detail_id', $emailReview->getId())
-            ->getFirstItem();
-
-        $this->reviewCustomer = $this->customerFactory->load($this->mageReview->getCustomerId());
-
-        $productCollection = $this->mageReview->getProductCollection();
-        $this->reviewProduct = $productCollection
-            ->addFieldToFilter('sku', 'unique-simple-azaza')
-            ->getFirstItem();
-
-        $this->reviewStore = $this->storeManager->getStore($this->reviewProduct->getStoreId());
-        $this->reviewWebsite = $this->storeManager->getWebsite($this->reviewStore->getWebsiteId());
-
-        $this->validateImportedData($importedData, $importedDataJson);
+        $this->assertReviewWasSyncedForWebsite(
+            'Review Summary second website',
+            self::SECOND_WEBSITE_CODE
+        );
     }
 
     /**
      * @magentoAppIsolation enabled
      * @magentoDbIsolation enabled
+     * @magentoDataFixture loadFixture
      */
     public function testThatGivenASingleReviewWhenSyncedTheEmailReviewHasTheCorrectCustomerId()
     {
-        /**
-         * $websiteCode = $key
-         * $reviewSyncEnabled = $value
-         */
+        $mageReview = $this->getMagentoReview('Review Summary');
+
         $configurations = [
             self::BASE_WEBSITE_CODE => 1,
             self::SECOND_WEBSITE_CODE => 0
@@ -260,25 +214,19 @@ class ReviewTest extends \PHPUnit\Framework\TestCase
 
         $this->runSyncs($configurations);
 
-        //Get Customer Id from Review that created from dataFixtures
-        $mageReviewCustomerId = $this->mageReviewCollection->getFirstItem()->getCustomerId();
-
-        //Get Customer Id from record that created in email_review table
-        $emailReviewCustomerId = $this->emailReviewCollection->getFirstItem()->getCustomerId();
-
-        $this->assertEquals($mageReviewCustomerId, $emailReviewCustomerId);
+        $emailReview = $this->getEmailReview($mageReview);
+        $this->assertEquals($mageReview->getCustomerId(), $emailReview->getCustomerId());
     }
 
     /**
      * @magentoAppIsolation enabled
      * @magentoDbIsolation enabled
+     * @magentoDataFixture loadFixture
      */
     public function testThatGivenASingleReviewWhenSyncedTheEmailReviewIsMarkedAsImported()
     {
-        /**
-         * $websiteCode = $key
-         * $reviewSyncEnabled = $value
-         */
+        $mageReview = $this->getMagentoReview('Review Summary');
+
         $configurations = [
             self::BASE_WEBSITE_CODE => 1,
             self::SECOND_WEBSITE_CODE => 0
@@ -286,10 +234,7 @@ class ReviewTest extends \PHPUnit\Framework\TestCase
 
         $this->runSyncs($configurations);
 
-        $emailReview = $this->emailReviewCollection
-            ->addFieldToFilter('review_id', $this->mageReviewCollection->getFirstItem()->getReviewId())
-            ->getFirstItem();
-
-        $this->assertEquals($emailReview->getReviewImported(), 1);
+        $emailReview = $this->getEmailReview($mageReview);
+        $this->assertEquals(1, $emailReview->getReviewImported());
     }
 }
