@@ -3,6 +3,7 @@
 namespace Dotdigitalgroup\Email\Controller\Email;
 
 use Dotdigitalgroup\Email\Helper\Config;
+use Dotdigitalgroup\Email\Model\AbandonedCart\BasketLinkSigner;
 use Dotdigitalgroup\Email\Model\Frontend\PwaUrlConfig;
 use Magento\Checkout\Model\Session;
 use Magento\Customer\Model\SessionFactory;
@@ -77,6 +78,11 @@ class Getbasket implements HttpGetActionInterface
     private $params = [];
 
     /**
+     * @var BasketLinkSigner
+     */
+    private $basketLinkSigner;
+
+    /**
      * Getbasket constructor.
      *
      * @param \Magento\Quote\Model\ResourceModel\Quote $quoteResource
@@ -88,6 +94,7 @@ class Getbasket implements HttpGetActionInterface
      * @param ScopeConfigInterface $scopeConfig
      * @param PwaUrlConfig $pwaUrlConfig
      * @param StoreManagerInterface $storeManager
+     * @param BasketLinkSigner $basketLinkSigner
      */
     public function __construct(
         \Magento\Quote\Model\ResourceModel\Quote $quoteResource,
@@ -98,7 +105,8 @@ class Getbasket implements HttpGetActionInterface
         SessionFactory $customerSessionFactory,
         ScopeConfigInterface $scopeConfig,
         PwaUrlConfig $pwaUrlConfig,
-        StoreManagerInterface $storeManager
+        StoreManagerInterface $storeManager,
+        BasketLinkSigner $basketLinkSigner
     ) {
         $this->checkoutSessionFactory = $checkoutSessionFactory;
         $this->quoteFactory = $quoteFactory;
@@ -109,6 +117,7 @@ class Getbasket implements HttpGetActionInterface
         $this->pwaUrlConfig = $pwaUrlConfig;
         $this->request = $context->getRequest();
         $this->storeManager = $storeManager;
+        $this->basketLinkSigner = $basketLinkSigner;
     }
 
     /**
@@ -247,12 +256,14 @@ class Getbasket implements HttpGetActionInterface
      */
     private function handleGuestBasket()
     {
-        /** @var Session $checkoutSession */
-        $checkoutSession = $this->checkoutSessionFactory->create();
-        if (!$checkoutSession->getQuoteId()) {
-            $checkoutSession->setQuoteId($this->quote->getId());
-        } else {
-            $this->checkMissingAndAdd();
+        if ($this->canRestoreGuestBasket()) {
+            /** @var Session $checkoutSession */
+            $checkoutSession = $this->checkoutSessionFactory->create();
+            if (!$checkoutSession->getQuoteId()) {
+                $checkoutSession->setQuoteId($this->quote->getId());
+            } else {
+                $this->checkMissingAndAdd();
+            }
         }
 
         $configCartUrl = $this->quote->getStore()
@@ -261,6 +272,28 @@ class Getbasket implements HttpGetActionInterface
 
         return $this->redirectFactory->create()
             ->setPath($this->quote->getStore()->getUrl($configCartUrl));
+    }
+
+    /**
+     * A guest basket is restored only with a valid signature, or when unsigned links are still allowed.
+     *
+     * @return bool
+     */
+    private function canRestoreGuestBasket()
+    {
+        if ($this->basketLinkSigner->isValid(
+            $this->quote->getId(),
+            $this->quote->getStoreId(),
+            $this->request->getParam(BasketLinkSigner::SIGNATURE_PARAM)
+        )) {
+            return true;
+        }
+
+        return $this->scopeConfig->isSetFlag(
+            Config::XML_PATH_CONNECTOR_ALLOW_UNSIGNED_BASKET_LINKS,
+            ScopeInterface::SCOPE_WEBSITE,
+            $this->quote->getStore()->getWebsiteId()
+        );
     }
 
     /**
@@ -277,7 +310,10 @@ class Getbasket implements HttpGetActionInterface
         }
 
         // get any params without quote_id
-        $params = array_diff_key($this->request->getParams(), ['quote_id' => null]);
+        $params = array_diff_key($this->request->getParams(), [
+            'quote_id' => null,
+            BasketLinkSigner::SIGNATURE_PARAM => null
+        ]);
         if (empty($params)) {
             return $path;
         }

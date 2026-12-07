@@ -272,6 +272,8 @@ class Config extends AbstractHelper
         'connector_configuration/abandoned_carts/link_text';
     public const XML_PATH_CONNECTOR_CONTENT_CART_URL =
         'connector_configuration/abandoned_carts/cart_url';
+    public const XML_PATH_CONNECTOR_ALLOW_UNSIGNED_BASKET_LINKS =
+        'connector_configuration/abandoned_carts/allow_unsigned_basket_links';
     public const XML_PATH_CONNECTOR_CONTENT_LOGIN_URL =
         'connector_configuration/abandoned_carts/login_url';
     public const XML_PATH_CONNECTOR_CONTENT_ALLOW_NON_SUBSCRIBERS

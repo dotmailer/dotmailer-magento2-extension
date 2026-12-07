@@ -1,3 +1,15 @@
+# 4.39.0
+
+### Bug fixes
+- We fixed a security issue where guest basket links could be used to restore another guest's cart. Basket links now carry a signature, and guest baskets are only restored when the signature is valid.
+
+### Notes
+- A new website-scoped setting, "Allow unsigned basket links", is enabled by default so that links already sent in emails keep working. Merchants can set it to No at any time to require a signature. Links already sent in emails remain unsigned, so only disable it once you are confident those emails are no longer being opened and clicked.
+- We recommend upgrading promptly. A major release, which removes this setting and always requires a signature, will follow soon.
+
+### Deprecations
+- The "Allow unsigned basket links" setting (`connector_configuration/abandoned_carts/allow_unsigned_basket_links`) is deprecated and will be removed in the next major release.
+
 # 4.38.2
 
 ### Bug fixes

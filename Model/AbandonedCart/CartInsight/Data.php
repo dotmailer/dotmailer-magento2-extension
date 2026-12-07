@@ -4,6 +4,7 @@ namespace Dotdigitalgroup\Email\Model\AbandonedCart\CartInsight;
 
 use Dotdigital\Exception\ResponseValidationException;
 use Dotdigitalgroup\Email\Logger\Logger;
+use Dotdigitalgroup\Email\Model\AbandonedCart\BasketLinkSigner;
 use Dotdigitalgroup\Email\Model\Apiconnector\V3\ClientFactory;
 use Dotdigitalgroup\Email\Model\Catalog\UrlFinder;
 use Dotdigitalgroup\Email\Model\Product\ImageFinder;
@@ -21,11 +22,6 @@ use Magento\Store\Model\StoreManagerInterface;
 
 class Data
 {
-    /**
-     * Basket prefix for accessing stored quotes
-     */
-    private const CONNECTOR_BASKET_PATH = 'connector/email/getbasket';
-
     /**
      * @var ClientFactory
      */
@@ -82,6 +78,11 @@ class Data
     private $priceCurrencyInterface;
 
     /**
+     * @var BasketLinkSigner
+     */
+    private $basketLinkSigner;
+
+    /**
      * Data constructor.
      *
      * @param ClientFactory $clientFactory
@@ -95,6 +96,7 @@ class Data
      * @param Logger $logger
      * @param AbandonedCart $imageType
      * @param PriceCurrencyInterface $priceCurrencyInterface
+     * @param BasketLinkSigner $basketLinkSigner
      */
     public function __construct(
         ClientFactory $clientFactory,
@@ -107,7 +109,8 @@ class Data
         ImageFinder $imageFinder,
         Logger $logger,
         AbandonedCart $imageType,
-        PriceCurrencyInterface $priceCurrencyInterface
+        PriceCurrencyInterface $priceCurrencyInterface,
+        BasketLinkSigner $basketLinkSigner
     ) {
         $this->clientFactory = $clientFactory;
         $this->storeManager = $storeManager;
@@ -120,6 +123,7 @@ class Data
         $this->logger = $logger;
         $this->imageType = $imageType;
         $this->priceCurrencyInterface = $priceCurrencyInterface;
+        $this->basketLinkSigner = $basketLinkSigner;
     }
 
     /**
@@ -250,10 +254,7 @@ class Data
      */
     private function getBasketUrl($quoteId, $store)
     {
-        return $store->getUrl(
-            self::CONNECTOR_BASKET_PATH,
-            ['quote_id' => $quoteId]
-        );
+        return $this->basketLinkSigner->getSignedUrl($store, $quoteId);
     }
 
     /**
