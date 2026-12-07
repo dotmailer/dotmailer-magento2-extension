@@ -24,8 +24,9 @@
         <resizeWindow width="1400" height="600" stepKey="resizeWindow"/>
 
         <click selector="li#menu-magento-reports-report" stepKey="clickReportsButton"/>
-        <seeElement selector="li[data-ui-id='menu-dotdigitalgroup-email-marketing-automation-report']" stepKey="seeCustomerEngagementSubMenu"/>
-        <seeElement selector="{{DotdigitalDashboardSection.reportsMenuDashboardLink}}" stepKey="seeDDGDashboardLink"/>
+        <!-- The submenu slides out; wait for it rather than asserting immediately. -->
+        <waitForElementVisible selector="li[data-ui-id='menu-dotdigitalgroup-email-marketing-automation-report']" time="30" stepKey="seeCustomerEngagementSubMenu"/>
+        <waitForElementVisible selector="{{DotdigitalDashboardSection.reportsMenuDashboardLink}}" time="30" stepKey="seeDDGDashboardLink"/>
         <click selector="{{DotdigitalDashboardSection.reportsMenuDashboardLink}}" stepKey="clickOnDashboardLink"/>
 
         <seeInCurrentUrl url="{{DotdigitalDashboardPage.url}}" stepKey="confirmThatImOnDashboard"/>
