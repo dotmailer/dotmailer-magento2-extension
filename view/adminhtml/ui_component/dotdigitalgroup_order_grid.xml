@@ -99,7 +99,7 @@
         </column>
         <column name="processed" component="Magento_Ui/js/grid/columns/select" sortOrder="50">
             <settings>
-                <options class="Dotdigitalgroup\Email\Model\Adminhtml\Source\Catalog\Processed"/>
+                <options class="Dotdigitalgroup\Email\Model\Adminhtml\Source\Order\Processed"/>
                 <filter>select</filter>
                 <dataType>select</dataType>
                 <label translate="true">Processed</label>

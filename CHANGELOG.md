@@ -1,5 +1,9 @@
 # 4.39.0
 
+### Improvements
+- Order sync no longer rescans orders that cannot be synced because their contact has no contact ID. These orders are now marked "Not eligible" and are reset automatically once the contact is imported.
+- A `customer_email` column is added to `email_order`, with a migration to backfill it and to mark existing unsyncable orders.
+
 ### Bug fixes
 - We fixed a security issue where guest basket links could be used to restore another guest's cart. Basket links now carry a signature, and guest baskets are only restored when the signature is valid.
 

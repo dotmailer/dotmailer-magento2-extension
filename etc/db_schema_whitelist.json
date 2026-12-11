@@ -49,7 +49,8 @@
             "created_at": true,
             "updated_at": true,
             "processed": true,
-            "last_imported_at": true
+            "last_imported_at": true,
+            "customer_email": true
         },
         "index": {
             "EMAIL_ORDER_STORE_ID": true,
@@ -60,7 +61,8 @@
             "EMAIL_ORDER_UPDATED_AT": true,
             "EMAIL_ORDER_CREATED_AT": true,
             "EMAIL_ORDER_PROCESSED": true,
-            "EMAIL_ORDER_LAST_IMPORTED_AT": true
+            "EMAIL_ORDER_LAST_IMPORTED_AT": true,
+            "EMAIL_ORDER_CUSTOMER_EMAIL_STORE_ID": true
         },
         "constraint": {
             "PRIMARY": true,

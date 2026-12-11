@@ -215,6 +215,7 @@ class OrderSaveAfter implements ObserverInterface
             $emailOrder->setUpdatedAt($order->getUpdatedAt())
                 ->setCreatedAt($order->getUpdatedAt())
                 ->setStoreId($storeId)
+                ->setCustomerEmail((string) $customerEmail)
                 ->setProcessed(0)
                 ->setOrderStatus($status);
 

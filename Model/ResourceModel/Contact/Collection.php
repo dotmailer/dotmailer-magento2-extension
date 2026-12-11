@@ -411,6 +411,23 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     }
 
     /**
+     * Get the emails, from those given, that have a contact id in any of the given stores.
+     *
+     * @param array $emails
+     * @param array $storeIds
+     *
+     * @return array
+     */
+    public function getEmailsWithContactId(array $emails, array $storeIds): array
+    {
+        return $this->addFieldToFilter('email', ['in' => $emails])
+            ->addFieldToFilter('store_id', ['in' => $storeIds])
+            ->addFieldToFilter('contact_id', ['notnull' => true])
+            ->addFieldToFilter('contact_id', ['neq' => 0])
+            ->getColumnValues('email');
+    }
+
+    /**
      * Get contacts by contact id.
      *
      * @param array $emailContactIds

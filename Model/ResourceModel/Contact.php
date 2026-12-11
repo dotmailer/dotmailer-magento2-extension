@@ -2,6 +2,7 @@
 
 namespace Dotdigitalgroup\Email\Model\ResourceModel;
 
+use Dotdigitalgroup\Email\Model\Order\EligibilityResetter;
 use Dotdigitalgroup\Email\Setup\SchemaInterface as Schema;
 use Magento\Cron\Model\ResourceModel\Schedule\CollectionFactory as ScheduleCollectionFactory;
 use Magento\Framework\Exception\LocalizedException;
@@ -22,6 +23,11 @@ class Contact extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
     private $scheduleCollectionFactory;
 
     /**
+     * @var EligibilityResetter
+     */
+    private $eligibilityResetter;
+
+    /**
      * Initialize resource.
      *
      * @return void
@@ -37,17 +43,42 @@ class Contact extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
      * @param Context $context
      * @param ExpressionFactory $expressionFactory
      * @param ScheduleCollectionFactory $scheduleCollectionFactory
+     * @param EligibilityResetter $eligibilityResetter
      * @param string|null $connectionName
      */
     public function __construct(
         \Magento\Framework\Model\ResourceModel\Db\Context $context,
         ExpressionFactory $expressionFactory,
         ScheduleCollectionFactory $scheduleCollectionFactory,
+        EligibilityResetter $eligibilityResetter,
         ?string $connectionName = null
     ) {
         $this->expressionFactory        = $expressionFactory;
         $this->scheduleCollectionFactory = $scheduleCollectionFactory;
+        $this->eligibilityResetter = $eligibilityResetter;
         parent::__construct($context, $connectionName);
+    }
+
+    /**
+     * Make the contact's not eligible orders eligible once it is given a contact id.
+     *
+     * @param \Magento\Framework\Model\AbstractModel $object
+     * @return $this
+     */
+    protected function _afterSave(\Magento\Framework\Model\AbstractModel $object)
+    {
+        if ((int) $object->getContactId() && !(int) $object->getOrigData('contact_id')) {
+            try {
+                $this->eligibilityResetter->resetForEmails(
+                    [(string) $object->getEmail()],
+                    (int) $object->getWebsiteId()
+                );
+            } catch (\Exception $e) {
+                $this->_logger->error((string) $e);
+            }
+        }
+
+        return parent::_afterSave($object);
     }
 
     /**
@@ -423,5 +454,7 @@ class Contact extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
                 ]
             );
         }
+
+        $this->eligibilityResetter->resetForEmails(array_map('strval', array_keys($contacts)), $websiteId);
     }
 }

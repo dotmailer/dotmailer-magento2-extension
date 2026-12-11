@@ -141,6 +141,7 @@ class SingleOrderSyncTest extends \PHPUnit\Framework\TestCase
             ->setOrderStatus($order->getStatus())
             ->setQuoteId($order->getQuoteId())
             ->setStoreId($order->getStoreId())
+            ->setCustomerEmail($order->getCustomerEmail())
             ->setProcessed('0');
         $emailOrder->save();
 
@@ -171,6 +172,7 @@ class SingleOrderSyncTest extends \PHPUnit\Framework\TestCase
             ->setOrderStatus($order->getStatus())
             ->setQuoteId($order->getQuoteId())
             ->setStoreId($order->getStoreId())
+            ->setCustomerEmail($order->getCustomerEmail())
             ->setEmailImported('1')
             ->setModified('1');
 

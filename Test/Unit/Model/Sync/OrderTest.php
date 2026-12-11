@@ -7,13 +7,12 @@ use Dotdigitalgroup\Email\Api\Model\Sync\Batch\BatchMergerInterface;
 use Dotdigitalgroup\Email\Helper\Config;
 use Dotdigitalgroup\Email\Helper\Data;
 use Dotdigitalgroup\Email\Logger\Logger;
-use Dotdigitalgroup\Email\Model\ResourceModel\Order\Collection;
-use Dotdigitalgroup\Email\Model\ResourceModel\Order\CollectionFactory as OrderCollectionFactory;
 use Dotdigitalgroup\Email\Model\ResourceModel\Order as OrderResource;
 use Dotdigitalgroup\Email\Model\ResourceModel\OrderFactory as OrderResourceFactory;
 use Dotdigitalgroup\Email\Model\Sync\Batch\MegaBatchProcessor;
 use Dotdigitalgroup\Email\Model\Sync\Batch\MegaBatchProcessorFactory;
 use Dotdigitalgroup\Email\Model\Sync\Order\Exporter;
+use Dotdigitalgroup\Email\Model\Sync\Order\EligibleOrderSelector;
 use Dotdigitalgroup\Email\Model\Sync\Order\ExporterFactory;
 use Dotdigitalgroup\Email\Model\Sync\Order;
 use Dotdigitalgroup\Email\Test\Unit\Traits\MockBuilderCompatibilityTrait;
@@ -60,9 +59,9 @@ class OrderTest extends TestCase
     private $orderResourceFactoryMock;
 
     /**
-     * @var OrderCollectionFactory|MockObject
+     * @var EligibleOrderSelector|MockObject
      */
-    private $orderCollectionFactoryMock;
+    private $eligibleOrderSelectorMock;
 
     /**
      * @var BatchMergerInterface|MockObject
@@ -92,7 +91,7 @@ class OrderTest extends TestCase
         $this->exporterFactoryMock = $this->createMock(ExporterFactory::class);
         $this->megaBatchProcessorFactoryMock = $this->createMock(MegaBatchProcessorFactory::class);
         $this->orderResourceFactoryMock = $this->createMock(OrderResourceFactory::class);
-        $this->orderCollectionFactoryMock = $this->createMock(OrderCollectionFactory::class);
+        $this->eligibleOrderSelectorMock = $this->createMock(EligibleOrderSelector::class);
         $this->mergeManagerMock = $this->createMock(BatchMergerInterface::class);
         $this->loggerMock = $this->createMock(Logger::class);
         $this->websiteInterfaceMock = $this->getMockBuilder($this->classWithAddedMethods(
@@ -116,6 +115,7 @@ class OrderTest extends TestCase
             )
             ->disableOriginalConstructor()
             ->getMock();
+        $this->websiteInterfaceMock->method('getStoreIds')->willReturn([1]);
 
         $this->order = new Order(
             $this->scopeConfigInterfaceMock,
@@ -124,7 +124,7 @@ class OrderTest extends TestCase
             $this->exporterFactoryMock,
             $this->megaBatchProcessorFactoryMock,
             $this->orderResourceFactoryMock,
-            $this->orderCollectionFactoryMock,
+            $this->eligibleOrderSelectorMock,
             $this->mergeManagerMock,
             $this->loggerMock
         );
@@ -144,14 +144,12 @@ class OrderTest extends TestCase
         $this->helperMock->method('isEnabled')->willReturn(true);
         $this->helperMock->method('isOrderSyncEnabled')->willReturn(true);
 
-        $orderCollectionMock = $this->createMock(Collection::class);
-        $this->orderCollectionFactoryMock->expects($this->exactly(2))
-            ->method('create')
-            ->willReturn($orderCollectionMock);
-
-        $orderCollectionMock->expects($this->exactly(2))
-            ->method('getOrdersToProcess')
-            ->willReturnOnConsecutiveCalls($this->getMockOrdersToProcess(), []);
+        $this->eligibleOrderSelectorMock->expects($this->exactly(2))
+            ->method('select')
+            ->willReturnOnConsecutiveCalls(
+                $this->getSelection($this->getMockOrdersToProcess(), 1000),
+                $this->getSelection([], 0)
+            );
 
         $exporterMock = $this->createMock(Exporter::class);
         $this->exporterFactoryMock->expects($this->once())
@@ -203,14 +201,9 @@ class OrderTest extends TestCase
         $this->helperMock->method('isEnabled')->willReturn(true);
         $this->helperMock->method('isOrderSyncEnabled')->willReturn(true);
 
-        $orderCollectionMock = $this->createMock(Collection::class);
-        $this->orderCollectionFactoryMock->expects($this->once())
-            ->method('create')
-            ->willReturn($orderCollectionMock);
-
-        $orderCollectionMock->expects($this->once())
-            ->method('getOrdersToProcess')
-            ->willReturnOnConsecutiveCalls($this->getMockOrdersToProcess(), []);
+        $this->eligibleOrderSelectorMock->expects($this->once())
+            ->method('select')
+            ->willReturn($this->getSelection($this->getMockOrdersToProcess(), 1000));
 
         $exporterMock = $this->createMock(Exporter::class);
         $this->exporterFactoryMock->expects($this->once())
@@ -258,16 +251,11 @@ class OrderTest extends TestCase
         $this->helperMock->method('isEnabled')->willReturn(true);
         $this->helperMock->method('isOrderSyncEnabled')->willReturn(true);
 
-        $orderCollectionMock = $this->createMock(Collection::class);
-        $this->orderCollectionFactoryMock->expects($this->exactly(2))
-            ->method('create')
-            ->willReturn($orderCollectionMock);
-
-        $orderCollectionMock->expects($this->exactly(2))
-            ->method('getOrdersToProcess')
+        $this->eligibleOrderSelectorMock->expects($this->exactly(2))
+            ->method('select')
             ->willReturnOnConsecutiveCalls(
-                $this->getMockOrdersToProcess(),
-                $this->getMockOrdersToProcess()
+                $this->getSelection($this->getMockOrdersToProcess(), 10),
+                $this->getSelection($this->getMockOrdersToProcess(), 10)
             );
 
         $exporterMock = $this->createMock(Exporter::class);
@@ -303,6 +291,61 @@ class OrderTest extends TestCase
             ->method('process');
 
         $this->order->sync(new DateTime());
+    }
+
+    public function testStopLoopingIfBatchIsSmallerThanLimit()
+    {
+        $this->getLimitAndBreakValue(1000, 4000);
+        $this->storeManagerInterfaceMock->method('getWebsites')->willReturn([$this->websiteInterfaceMock]);
+        $this->helperMock->method('isEnabled')->willReturn(true);
+        $this->helperMock->method('isOrderSyncEnabled')->willReturn(true);
+
+        $this->eligibleOrderSelectorMock->expects($this->once())
+            ->method('select')
+            ->willReturn($this->getSelection($this->getMockOrdersToProcess(), 999));
+
+        $exporterMock = $this->createMock(Exporter::class);
+        $exporterMock->method('export')->willReturn([]);
+        $this->mergeManagerMock->method('mergeBatch')->willReturn([]);
+        $this->exporterFactoryMock->method('create')->willReturn($exporterMock);
+        $this->orderResourceFactoryMock->method('create')->willReturn($this->createMock(OrderResource::class));
+        $this->megaBatchProcessorFactoryMock->method('create')
+            ->willReturn($this->createMock(MegaBatchProcessor::class));
+
+        $this->order->sync(new DateTime());
+    }
+
+    public function testKeepsLoopingWhenFullBatchHasNoEligibleOrders()
+    {
+        $this->getLimitAndBreakValue(1000, 4000);
+        $this->storeManagerInterfaceMock->method('getWebsites')->willReturn([$this->websiteInterfaceMock]);
+        $this->helperMock->method('isEnabled')->willReturn(true);
+        $this->helperMock->method('isOrderSyncEnabled')->willReturn(true);
+
+        $this->eligibleOrderSelectorMock->expects($this->exactly(3))
+            ->method('select')
+            ->willReturnOnConsecutiveCalls(
+                $this->getSelection([], 1000),
+                $this->getSelection([], 1000),
+                $this->getSelection([], 5)
+            );
+
+        $exporterMock = $this->createMock(Exporter::class);
+        $exporterMock->expects($this->never())->method('export');
+        $this->exporterFactoryMock->method('create')->willReturn($exporterMock);
+
+        $orderResourceMock = $this->createMock(OrderResource::class);
+        $orderResourceMock->expects($this->never())->method('setProcessed');
+        $this->orderResourceFactoryMock->method('create')->willReturn($orderResourceMock);
+        $this->megaBatchProcessorFactoryMock->method('create')
+            ->willReturn($this->createMock(MegaBatchProcessor::class));
+
+        $this->order->sync(new DateTime());
+    }
+
+    private function getSelection(array $eligible, int $fetched): array
+    {
+        return ['eligible' => $eligible, 'fetched' => $fetched];
     }
 
     /**

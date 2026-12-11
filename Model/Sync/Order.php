@@ -7,9 +7,9 @@ use Dotdigitalgroup\Email\Api\Model\Sync\Batch\BatchMergerInterface;
 use Dotdigitalgroup\Email\Helper\Config;
 use Dotdigitalgroup\Email\Helper\Data;
 use Dotdigitalgroup\Email\Logger\Logger;
-use Dotdigitalgroup\Email\Model\ResourceModel\Order\CollectionFactory as OrderCollectionFactory;
 use Dotdigitalgroup\Email\Model\ResourceModel\OrderFactory as OrderResourceFactory;
 use Dotdigitalgroup\Email\Model\Sync\Batch\MegaBatchProcessorFactory;
+use Dotdigitalgroup\Email\Model\Sync\Order\EligibleOrderSelector;
 use Dotdigitalgroup\Email\Model\Sync\Order\ExporterFactory;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\DataObject;
@@ -53,9 +53,9 @@ class Order extends DataObject implements SyncInterface
     private $orderResourceFactory;
 
     /**
-     * @var OrderCollectionFactory
+     * @var EligibleOrderSelector
      */
-    private $orderCollectionFactory;
+    private $eligibleOrderSelector;
 
     /**
      * @var BatchMergerInterface
@@ -86,7 +86,7 @@ class Order extends DataObject implements SyncInterface
      * @param ExporterFactory $exporterFactory
      * @param MegaBatchProcessorFactory $megaBatchProcessorFactory
      * @param OrderResourceFactory $orderResourceFactory
-     * @param OrderCollectionFactory $orderCollectionFactory
+     * @param EligibleOrderSelector $eligibleOrderSelector
      * @param BatchMergerInterface $mergeManager
      * @param Logger $logger
      * @param array $data
@@ -98,7 +98,7 @@ class Order extends DataObject implements SyncInterface
         ExporterFactory $exporterFactory,
         MegaBatchProcessorFactory $megaBatchProcessorFactory,
         OrderResourceFactory $orderResourceFactory,
-        OrderCollectionFactory $orderCollectionFactory,
+        EligibleOrderSelector $eligibleOrderSelector,
         BatchMergerInterface $mergeManager,
         Logger $logger,
         array $data = []
@@ -109,7 +109,7 @@ class Order extends DataObject implements SyncInterface
         $this->exporterFactory = $exporterFactory;
         $this->megaBatchProcessorFactory = $megaBatchProcessorFactory;
         $this->orderResourceFactory = $orderResourceFactory;
-        $this->orderCollectionFactory = $orderCollectionFactory;
+        $this->eligibleOrderSelector = $eligibleOrderSelector;
         $this->mergeManager = $mergeManager;
         $this->logger = $logger;
         parent::__construct($data);
@@ -175,11 +175,18 @@ class Order extends DataObject implements SyncInterface
         $exporter = $this->exporterFactory->create();
 
         do {
-            $ordersToProcess = $this->orderCollectionFactory->create()
-                ->getOrdersToProcess($limit, $storeIds);
+            $selection = $this->eligibleOrderSelector->select($limit, $storeIds);
+            $ordersToProcess = $selection['eligible'];
+
+            if ($selection['fetched'] === 0) {
+                break;
+            }
 
             if (empty($ordersToProcess)) {
-                break;
+                if ($selection['fetched'] < $limit) {
+                    break;
+                }
+                continue;
             }
 
             if ($loopStart) {
@@ -216,6 +223,10 @@ class Order extends DataObject implements SyncInterface
                     );
                 $megaBatch = [];
                 $megaBatchCount = 0;
+            }
+
+            if ($selection['fetched'] < $limit) {
+                break;
             }
         } while (!$breakValue || $this->totalOrdersSyncedCount < $breakValue);
 
