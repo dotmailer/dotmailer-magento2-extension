@@ -1,15 +1,16 @@
 # 4.39.0
 
+### What's new
+- The Dotdigital Tag now reports the shopper's display currency. Set **Dotdigital Marketing > Configuration > Tracking > Use Display Currency in Tag** to 'No' to revert to base currency.
+
 ### Improvements
-- Order sync no longer rescans orders that cannot be synced because their contact has no contact ID. These orders are now marked "Not eligible" and are reset automatically once the contact is imported.
-- A `customer_email` column is added to `email_order`, with a migration to backfill it and to mark existing unsyncable orders.
+- Order sync no longer rescans orders that cannot be synced because their contact has no contact ID. These orders are now marked "Not eligible" and are reset automatically once the contact is imported. A `customer_email` column is added to `email_order`, with a migration to backfill it and to mark existing unsyncable orders.
+- The customer preferences form can now only submit values for allowed data fields. [credit: Lukasz Bajsarowicz]
+- We unskipped some skipped integration tests.
+- We fixed an MFTF test for the Dashboard admin UI.
 
 ### Bug fixes
-- We fixed a security issue where guest basket links could be used to restore another guest's cart. Basket links now carry a signature, and guest baskets are only restored when the signature is valid.
-
-### Notes
-- A new website-scoped setting, "Allow unsigned basket links", is enabled by default so that links already sent in emails keep working. Merchants can set it to No at any time to require a signature. Links already sent in emails remain unsigned, so only disable it once you are confident those emails are no longer being opened and clicked.
-- We recommend upgrading promptly. A major release, which removes this setting and always requires a signature, will follow soon.
+- We fixed a security issue where guest basket links could be used to restore another guest's cart. Basket links now carry a signature, and guest baskets are only restored when the signature is valid. Set **Dotdigital Marketing > Configuration > Abandoned Carts > Allow unsigned basket links** to 'No' to enforce this. [credit: Lukasz Bajsarowicz]
 
 ### Deprecations
 - The "Allow unsigned basket links" setting (`connector_configuration/abandoned_carts/allow_unsigned_basket_links`) is deprecated and will be removed in the next major release.
