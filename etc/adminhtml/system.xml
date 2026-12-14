@@ -1438,6 +1438,11 @@
                     <comment><![CDATA[Learn more about <a href="https://support.dotdigital.com/en/articles/8198919-site-and-roi-tracking" target="_blank">ROI tracking</a>.]]>
                     </comment>
                 </field>
+                <field id="use_display_currency" translate="label" sortOrder="12" type="select" showInStore="0" showInWebsite="1" showInDefault="1" canRestore="1">
+                    <label>Use Display Currency in Tag</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Yes: the Dotdigital Tag reports the currency and prices the shopper sees. No: the Tag reports the store base currency and prices.]]></comment>
+                </field>
                 <field id="product_list_capture_enabled" translate="label" sortOrder="15" type="select" showInStore="0" showInWebsite="0" showInDefault="0">
                     <label>Product List Capture</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -1524,6 +1529,12 @@
                 <field id="login_url" translate="comment label" sortOrder="70" showInStore="0" showInWebsite="1" showInDefault="1" canRestore="1">
                     <label>Customer Login URL</label>
                     <comment><![CDATA[For example for http://www.localhost.com/customer/account/login only enter customer/account/login.]]></comment>
+                </field>
+                <field id="allow_unsigned_basket_links" translate="comment label" sortOrder="75" type="select"
+                       showInStore="0" showInWebsite="1" showInDefault="1" canRestore="1">
+                    <label>Allow unsigned basket links (deprecated)</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Guest basket links now carry a signature. When enabled, guest links without a valid signature (such as those already sent in campaigns) still restore the cart, which lets anyone who guesses a quote id view that guest's cart and email address. Links already sent in emails remain unsigned, so set this to No only once you are confident those emails are no longer being opened and clicked. This setting will be removed in the next major release, which will always require a signature.]]></comment>
                 </field>
                 <field id="expire_time" translate="comment label" sortOrder="80" showInStore="0" showInWebsite="0"
                        showInDefault="0">

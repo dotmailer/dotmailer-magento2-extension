@@ -7,6 +7,7 @@ namespace Dotdigitalgroup\Email\Model\Product\Provider\Attributes;
 use Dotdigitalgroup\Email\Api\Model\Product\Provider\Attributes\ProductPriceProviderInterface;
 use Dotdigitalgroup\Email\Api\Model\Product\Provider\ProductProviderInterface;
 use Dotdigitalgroup\Email\Model\Tax\TaxCalculator;
+use Dotdigitalgroup\Email\Model\Tracking\TrackingCurrencyResolver;
 use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Catalog\Model\Product;
 use Magento\Store\Model\StoreManagerInterface;
@@ -39,24 +40,32 @@ class ProductPriceProvider implements ProductPriceProviderInterface
     private $customerSession;
 
     /**
+     * @var TrackingCurrencyResolver
+     */
+    private $currencyResolver;
+
+    /**
      * @param ProductProviderInterface $productProvider
      * @param ProductProviderInterface $productSaleProvider
      * @param StoreManagerInterface $storeManager
      * @param TaxCalculator $taxCalculator
      * @param CustomerSession $customerSession
+     * @param TrackingCurrencyResolver $currencyResolver
      */
     public function __construct(
         ProductProviderInterface $productProvider,
         ProductProviderInterface $productSaleProvider,
         StoreManagerInterface $storeManager,
         TaxCalculator $taxCalculator,
-        CustomerSession $customerSession
+        CustomerSession $customerSession,
+        TrackingCurrencyResolver $currencyResolver
     ) {
         $this->productProvider = $productProvider;
         $this->productSaleProvider = $productSaleProvider;
         $this->storeManager = $storeManager;
         $this->taxCalculator = $taxCalculator;
         $this->customerSession = $customerSession;
+        $this->currencyResolver = $currencyResolver;
     }
 
     /**
@@ -70,9 +79,7 @@ class ProductPriceProvider implements ProductPriceProviderInterface
             return 0.0;
         }
 
-        $price = $product->getPrice();
-
-        return (float) $price;
+        return $this->currencyResolver->convert((float) $product->getPrice());
     }
 
     /**
@@ -88,12 +95,12 @@ class ProductPriceProvider implements ProductPriceProviderInterface
 
         $price = $product->getPrice();
 
-        return $this->taxCalculator->calculatePriceInclTax(
+        return $this->currencyResolver->convert($this->taxCalculator->calculatePriceInclTax(
             $product,
             (float)$price,
             $this->getStoreId(),
             $this->getCustomerId()
-        );
+        ));
     }
 
     /**
@@ -109,9 +116,7 @@ class ProductPriceProvider implements ProductPriceProviderInterface
         if ($product->getPrice() <= $product->getFinalPrice()) {
             return 0.0;
         }
-        $price = $product->getFinalPrice();
-
-        return (float) $price;
+        return $this->currencyResolver->convert((float) $product->getFinalPrice());
     }
 
     /**
@@ -130,12 +135,12 @@ class ProductPriceProvider implements ProductPriceProviderInterface
 
         $price = $product->getFinalPrice();
 
-        return $this->taxCalculator->calculatePriceInclTax(
+        return $this->currencyResolver->convert($this->taxCalculator->calculatePriceInclTax(
             $product,
             (float)$price,
             $this->getStoreId(),
             $this->getCustomerId()
-        );
+        ));
     }
 
     /**
@@ -143,9 +148,7 @@ class ProductPriceProvider implements ProductPriceProviderInterface
      */
     public function getCurrencyCode(): string
     {
-        /** @var \Magento\Store\Model\Store $store */
-        $store = $this->storeManager->getStore();
-        return $store->getBaseCurrency()->getCurrencyCode();
+        return $this->currencyResolver->getCurrencyCode();
     }
 
     /**

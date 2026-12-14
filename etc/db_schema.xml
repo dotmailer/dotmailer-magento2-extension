@@ -70,6 +70,7 @@
         <column xsi:type="timestamp" name="created_at" on_update="false" nullable="true" comment="Creation Time"/>
         <column xsi:type="timestamp" name="updated_at" on_update="false" nullable="true" comment="Update Time"/>
         <column xsi:type="timestamp" name="last_imported_at" on_update="false" nullable="true" comment="Last imported date"/>
+        <column xsi:type="varchar" name="customer_email" nullable="true" length="255" comment="Customer Email"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="email_order_id"/>
         </constraint>
@@ -95,6 +96,10 @@
         </index>
         <index referenceId="EMAIL_ORDER_LAST_IMPORTED_AT" indexType="btree">
             <column name="last_imported_at"/>
+        </index>
+        <index referenceId="EMAIL_ORDER_CUSTOMER_EMAIL_STORE_ID" indexType="btree">
+            <column name="customer_email"/>
+            <column name="store_id"/>
         </index>
     </table>
     <table name="email_campaign" resource="default" engine="innodb" comment="Connector Campaigns">

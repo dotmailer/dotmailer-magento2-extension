@@ -283,6 +283,17 @@ class Newsletter implements HttpPostActionInterface
             return true;
         }
 
+        $allowedFields = array_filter(
+            array_map('trim', explode(',', (string) $this->accountConfig->getDataFieldsToShow($websiteId)))
+        );
+        $paramDataFields = is_array($paramDataFields)
+            ? array_intersect_key($paramDataFields, array_flip($allowedFields))
+            : [];
+
+        if (empty($paramDataFields)) {
+            return true;
+        }
+
         $data = $this->getDataFields($client, $paramDataFields);
 
         $contactResponse = $client->updateContactDatafieldsByEmail(

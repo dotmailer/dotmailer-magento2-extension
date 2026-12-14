@@ -5,6 +5,7 @@ namespace Dotdigitalgroup\Email\Test\Unit\Model\AbandonedCart\CartInsight;
 use DateTimeInterface;
 use Dotdigital\Resources\AbstractResource;
 use Dotdigitalgroup\Email\Logger\Logger;
+use Dotdigitalgroup\Email\Model\AbandonedCart\BasketLinkSigner;
 use Dotdigitalgroup\Email\Model\AbandonedCart\CartInsight\Data as CartInsightData;
 use Dotdigitalgroup\Email\Model\Apiconnector\V3\Client;
 use Dotdigitalgroup\Email\Model\Apiconnector\V3\ClientFactory;
@@ -71,6 +72,11 @@ class DataTest extends TestCase
      * @var CartTotalRepositoryInterface|MockObject
      */
     private $cartTotalRepositoryMock;
+
+    /**
+     * @var BasketLinkSigner|MockObject
+     */
+    private $basketLinkSignerMock;
 
     /**
      * @var Quote|MockObject
@@ -173,6 +179,7 @@ class DataTest extends TestCase
         $this->imageTypeMock = $this->createMock(AbandonedCart::class);
         $this->priceCurrencyInterfaceMock = $this->createMock(PriceCurrencyInterface::class);
         $this->cartTotalRepositoryMock = $this->createMock(CartTotalRepositoryInterface::class);
+        $this->basketLinkSignerMock = $this->createMock(BasketLinkSigner::class);
 
         $this->clientMock = $this->createMock(Client::class);
         $this->abstractResourceMock = $this->getMockBuilder($this->classWithAddedMethods(
@@ -195,7 +202,8 @@ class DataTest extends TestCase
             $this->imageFinderMock,
             $this->loggerMock,
             $this->imageTypeMock,
-            $this->priceCurrencyInterfaceMock
+            $this->priceCurrencyInterfaceMock,
+            $this->basketLinkSignerMock
         );
     }
 
@@ -246,12 +254,9 @@ class DataTest extends TestCase
             ->method('getId')
             ->willReturn($this->storeId);
 
-        $this->storeMock->expects($this->once())
-            ->method('getUrl')
-            ->with(
-                'connector/email/getbasket',
-                ['quote_id' => $key]
-            )
+        $this->basketLinkSignerMock->expects($this->once())
+            ->method('getSignedUrl')
+            ->with($this->storeMock, $key)
             ->willReturn($expectedPayload['cartUrl']);
 
         // Dates

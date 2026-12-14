@@ -242,6 +242,7 @@ class OrderSyncTest extends \Magento\TestFramework\TestCase\AbstractController
             'order_status' => $order->getStatus(),
             'quote_id' => $order->getQuoteId(),
             'store_id' => $order->getStoreId(),
+            'customer_email' => $order->getCustomerEmail(),
             'processed' => '0',
         ]);
 

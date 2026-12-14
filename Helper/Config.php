@@ -272,6 +272,8 @@ class Config extends AbstractHelper
         'connector_configuration/abandoned_carts/link_text';
     public const XML_PATH_CONNECTOR_CONTENT_CART_URL =
         'connector_configuration/abandoned_carts/cart_url';
+    public const XML_PATH_CONNECTOR_ALLOW_UNSIGNED_BASKET_LINKS =
+        'connector_configuration/abandoned_carts/allow_unsigned_basket_links';
     public const XML_PATH_CONNECTOR_CONTENT_LOGIN_URL =
         'connector_configuration/abandoned_carts/login_url';
     public const XML_PATH_CONNECTOR_CONTENT_ALLOW_NON_SUBSCRIBERS
@@ -363,6 +365,8 @@ class Config extends AbstractHelper
         'connector_configuration/tracking/tracking_profile_id';
     public const XML_PATH_CONNECTOR_PRODUCT_LIST_CAPTURE_ENABLED =
         'connector_configuration/tracking/product_list_capture_enabled';
+    public const XML_PATH_CONNECTOR_TRACKING_USE_DISPLAY_CURRENCY =
+        'connector_configuration/tracking/use_display_currency';
     public const TRACKING_HOST =
         'connector_configuration/tracking/host';
     public const XML_PATH_CONNECTOR_EMAIL_CAPTURE_SELECTORS =

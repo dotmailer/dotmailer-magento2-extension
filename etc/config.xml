@@ -191,11 +191,13 @@
                 <allow_non_subscribers>0</allow_non_subscribers>
                 <expire_time>24</expire_time>
                 <cart_url>checkout/cart</cart_url>
+                <allow_unsigned_basket_links>1</allow_unsigned_basket_links>
             </abandoned_carts>
             <tracking>
                 <integration_insights>1</integration_insights>
                 <roi_enabled>1</roi_enabled>
                 <product_list_capture_enabled>1</product_list_capture_enabled>
+                <use_display_currency>1</use_display_currency>
                 <script_version>0</script_version>
                 <host>ddlnk.net</host>
             </tracking>

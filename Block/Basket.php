@@ -3,6 +3,7 @@
 namespace Dotdigitalgroup\Email\Block;
 
 use Dotdigitalgroup\Email\Logger\Logger;
+use Dotdigitalgroup\Email\Model\AbandonedCart\BasketLinkSigner;
 use Dotdigitalgroup\Email\Model\Product\ImageFinder;
 use Dotdigitalgroup\Email\Model\Product\ImageType\Context\DynamicContent;
 use Magento\Catalog\Model\Product;
@@ -51,6 +52,11 @@ class Basket extends Recommended
     private $productRepository;
 
     /**
+     * @var BasketLinkSigner
+     */
+    private $basketLinkSigner;
+
+    /**
      * Basket constructor.
      *
      * @param \Magento\Catalog\Block\Product\Context $context
@@ -64,6 +70,7 @@ class Basket extends Recommended
      * @param \Dotdigitalgroup\Email\Helper\Data $helper
      * @param \Magento\Framework\Pricing\Helper\Data $priceHelper
      * @param ProductRepositoryInterface $productRepository
+     * @param BasketLinkSigner $basketLinkSigner
      * @param array $data
      */
     public function __construct(
@@ -78,6 +85,7 @@ class Basket extends Recommended
         \Dotdigitalgroup\Email\Helper\Data $helper,
         \Magento\Framework\Pricing\Helper\Data $priceHelper,
         ProductRepositoryInterface $productRepository,
+        BasketLinkSigner $basketLinkSigner,
         array $data = []
     ) {
         $this->logger = $logger;
@@ -86,6 +94,7 @@ class Basket extends Recommended
         $this->priceHelper      = $priceHelper;
         $this->emulationFactory = $emulationFactory;
         $this->productRepository = $productRepository;
+        $this->basketLinkSigner = $basketLinkSigner;
 
         parent::__construct($context, $font, $urlFinder, $imageType, $imageFinder, $data);
     }
@@ -278,10 +287,7 @@ class Basket extends Recommended
      */
     public function getUrlForLink()
     {
-        return $this->quote->getStore()->getUrl(
-            'connector/email/getbasket',
-            ['quote_id' => $this->quote->getId()]
-        );
+        return $this->basketLinkSigner->getSignedUrl($this->quote->getStore(), $this->quote->getId());
     }
 
     /**

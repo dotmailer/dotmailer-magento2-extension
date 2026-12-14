@@ -96,6 +96,7 @@ class InsertEmailOrderTable extends AbstractBatchInserter implements InsertTypeI
             'created_at',
             'updated_at',
             'order_status',
+            'customer_email',
         ];
     }
 
@@ -226,7 +227,7 @@ class InsertEmailOrderTable extends AbstractBatchInserter implements InsertTypeI
     private function deleteUnusedCols(&$array)
     {
         foreach ($array as &$item) {
-            $item = array_slice($item, 0, 6);
+            $item = array_slice($item, 0, 6) + ['customer_email' => $item['customer_email']];
         }
     }
 }

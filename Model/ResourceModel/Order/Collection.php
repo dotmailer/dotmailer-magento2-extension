@@ -4,10 +4,10 @@ namespace Dotdigitalgroup\Email\Model\ResourceModel\Order;
 
 use Dotdigitalgroup\Email\Helper\Data;
 use Dotdigitalgroup\Email\Model\Newsletter\SubscriberFilterer;
+use Dotdigitalgroup\Email\Model\ResourceModel\Order as ResourceOrder;
 use Magento\Framework\Data\Collection\Db\FetchStrategyInterface;
 use Magento\Framework\Data\Collection\EntityFactoryInterface;
 use Magento\Framework\DB\Adapter\AdapterInterface;
-use Magento\Framework\DB\Select;
 use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
 use Magento\Quote\Model\ResourceModel\Quote\CollectionFactory as QuoteCollectionFactory;
@@ -128,54 +128,28 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     }
 
     /**
-     * Fetch unprocessed orders.
+     * Get a bounded batch of unprocessed orders, keyed by order id, with the customer email.
      *
-     * @param string $limit
+     * No contact join here: eligibility is decided on this bounded batch only.
+     *
+     * @param int $limit
      * @param array $storeIds
      *
      * @return array
      */
-    public function getOrdersToProcess($limit, $storeIds)
+    public function getUnprocessedOrdersBatch($limit, $storeIds)
     {
-        $connectorCollection = $this;
-        $emailContactJoinCondition = $this->getConnection()->quoteInto(
-            'sales_order.customer_email = email_contact.email AND email_contact.store_id IN (?)',
-            $storeIds
-        );
+        $select = $this->getConnection()->select()
+            ->from(
+                $this->getMainTable(),
+                ['order_id', 'customer_email']
+            )
+            ->where('processed = ?', ResourceOrder::PROCESSED_NO)
+            ->where('store_id IN (?)', $storeIds)
+            ->order('order_id ASC')
+            ->limit((int) $limit);
 
-        $connectorCollection->getSelect()
-            ->reset(Select::COLUMNS)
-            ->columns(['order_id' => 'main_table.order_id']);
-
-        $connectorCollection
-            ->addFieldToFilter('main_table.processed', '0')
-            ->addFieldToFilter('main_table.store_id', ['in' => $storeIds]);
-
-        $connectorCollection->getSelect()
-            ->joinLeft(
-                ['sales_order' => $this->getTable('sales_order')],
-                'main_table.order_id = sales_order.entity_id',
-                ['customer_email']
-            )->joinLeft(
-                ['email_contact' => $this->getTable('email_contact')],
-                $emailContactJoinCondition,
-                ['contact_id']
-            );
-        $connectorCollection
-            ->addFieldToFilter('email_contact.contact_id', ['notnull' => true])
-            ->addFieldToFilter('email_contact.contact_id', ['neq' => 0]);
-        $connectorCollection->getSelect()->group('order_id');
-        $connectorCollection->getSelect()->limit($limit);
-        $connectorCollection->setOrder(
-            'order_id',
-            'asc'
-        );
-
-        if ($connectorCollection->getSize()) {
-            return $connectorCollection->getColumnValues('order_id');
-        }
-
-        return [];
+        return $this->getConnection()->fetchPairs($select);
     }
 
     /**

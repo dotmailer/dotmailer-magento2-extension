@@ -1,3 +1,20 @@
+# 4.39.0
+
+### What's new
+- The Dotdigital Tag now reports the shopper's display currency. Set **Dotdigital Marketing > Configuration > Tracking > Use Display Currency in Tag** to 'No' to revert to base currency.
+
+### Improvements
+- Order sync no longer rescans orders that cannot be synced because their contact has no contact ID. These orders are now marked "Not eligible" and are reset automatically once the contact is imported. A `customer_email` column is added to `email_order`, with a migration to backfill it and to mark existing unsyncable orders.
+- The customer preferences form can now only submit values for allowed data fields. [credit: Lukasz Bajsarowicz]
+- We unskipped some skipped integration tests.
+- We fixed an MFTF test for the Dashboard admin UI.
+
+### Bug fixes
+- We fixed a security issue where guest basket links could be used to restore another guest's cart. Basket links now carry a signature, and guest baskets are only restored when the signature is valid. Set **Dotdigital Marketing > Configuration > Abandoned Carts > Allow unsigned basket links** to 'No' to enforce this. [credit: Lukasz Bajsarowicz]
+
+### Deprecations
+- The "Allow unsigned basket links" setting (`connector_configuration/abandoned_carts/allow_unsigned_basket_links`) is deprecated and will be removed in the next major release.
+
 # 4.38.2
 
 ### Bug fixes

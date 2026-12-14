@@ -136,6 +136,7 @@ class NewsletterTest extends \Magento\TestFramework\TestCase\AbstractController
 
         $this->getRequest()->setParam('data_fields', ['key' => 'dummy']);
         $this->mockAccountConfig->method('canShowDataFields')->willReturn(true);
+        $this->mockAccountConfig->method('getDataFieldsToShow')->willReturn('key');
         $this->mockClient->method('getDataFields')->willReturn([]);
         $this->mockClient->expects($this->atLeastOnce())
             ->method('updateContactDatafieldsByEmail')

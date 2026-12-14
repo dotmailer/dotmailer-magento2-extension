@@ -1,10 +1,8 @@
 <?php
-use Magento\TestFramework\Workaround\Override\Fixture\Resolver;
 
 \Magento\TestFramework\Helper\Bootstrap::getInstance()->loadArea(
     \Magento\Backend\App\Area\FrontNameResolver::AREA_CODE
 );
-Resolver::getInstance()->requireDataFixture('Dotdigitalgroup_Email::Test/Integration/_files/create_second_website.php');
 
 $objectManager = \Magento\TestFramework\Helper\Bootstrap::getObjectManager();
 
